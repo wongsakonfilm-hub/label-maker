@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Label Maker</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+:root{--bg:#f6f6f4;--card:#ffffff;--ink:#141413;--mute:#5c5c58;--line:#d6d6d0;--acc:#1f3a8a;--accink:#ffffff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#171716;--card:#232322;--ink:#f2f2ee;--mute:#a8a8a2;--line:#3a3a38;--acc:#8fb0ff;--accink:#10162b}}
+:root[data-theme="dark"]{--bg:#171716;--card:#232322;--ink:#f2f2ee;--mute:#a8a8a2;--line:#3a3a38;--acc:#8fb0ff;--accink:#10162b}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,"Noto Sans Thai",system-ui,sans-serif}
+main{max-width:920px;margin:0 auto;padding:24px 16px 40px;display:grid;gap:20px}
+h1{font-size:22px;margin:0}
+p.sub{margin:4px 0 0;color:var(--mute);font-size:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+label{display:grid;gap:6px;font-size:13px;font-weight:600;color:var(--mute)}
+input{font:inherit;font-size:16px;padding:11px 12px;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+input:focus{outline:2px solid var(--acc);outline-offset:1px}
+.prev{display:flex;justify-content:center;background:#e9e9e5;border-radius:14px;padding:18px;overflow-x:auto}
+canvas{width:100%;max-width:640px;height:auto;display:block;background:#fff;box-shadow:0 1px 6px rgba(0,0,0,.18)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+button{font:inherit;font-weight:700;min-height:44px;padding:10px 20px;border-radius:10px;border:1px solid var(--acc);background:var(--acc);color:var(--accink);cursor:pointer}
+button.alt{background:transparent;color:var(--acc)}
+#msg{font-size:14px;color:var(--mute)}
+</style>
+</head>
+<body>
+<main>
+<div><h1>Label Maker</h1><p class="sub">พิมพ์ข้อมูลแล้วดูตัวอย่างทันที จากนั้นโหลดเป็นรูป PNG หรือ PDF</p></div>
+<section class="card"><div class="grid">
+<label for="po">PO No.<input id="po" autocomplete="off"></label>
+<label for="model">Model<input id="model" value="DM-60-C/" autocomplete="off"></label>
+<label for="dc">Date code<input id="dc" autocomplete="off"></label>
+<label for="ver">Ver.<input id="ver" autocomplete="off"></label>
+<label for="cat">CAT (เว้นว่างเพื่อซ่อน)<input id="cat" value="CAT-1" autocomplete="off"></label>
+</div></section>
+<div class="prev"><canvas id="cv" width="1200" height="750" role="img" aria-label="ตัวอย่างป้าย label"></canvas></div>
+<div class="row">
+<button id="png">โหลดรูป PNG</button>
+<button id="pdf" class="alt">โหลด PDF</button>
+<span id="msg" role="status"></span>
+</div>
+</main>
+<script>
+(function(){
+var cv=document.getElementById('cv'),ctx=cv.getContext('2d'),W=1200,H=750;
+var ids=['po','model','dc','ver','cat'],el={};
+ids.forEach(function(i){el[i]=document.getElementById(i);el[i].addEventListener('input',draw)});
+function fit(text,font,maxW,size){ctx.font=font.replace('{s}',size);while(size>20&&ctx.measureText(text).width>maxW){size-=2;ctx.font=font.replace('{s}',size)}return size}
+function rr(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}
+function draw(){
+ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);
+ctx.strokeStyle='#111';ctx.fillStyle='#111';ctx.lineWidth=7;
+rr(24,24,W-48,H-48,40);ctx.stroke();
+ctx.beginPath();ctx.moveTo(24,160);ctx.lineTo(W-24,160);ctx.stroke();
+ctx.textBaseline='alphabetic';ctx.textAlign='left';
+ctx.font='800 64px Arial, sans-serif';ctx.fillText('L A B E L',70,118);
+ctx.font='500 26px Arial, sans-serif';ctx.textAlign='right';ctx.fillText('PRODUCT IDENTIFICATION',W-70,112);ctx.textAlign='left';
+var rows=[['PO No. :','po',270],['Model :','model',400],['Date code :','dc',530],['Ver. :','ver',660]];
+rows.forEach(function(r){
+var y=r[2],x0=390,x1=W-70;
+if(r[1]==='ver')x1=720;
+ctx.font='700 40px Arial, sans-serif';ctx.fillStyle='#111';ctx.fillText(r[0],70,y);
+ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(x0,y+10);ctx.lineTo(x1,y+10);ctx.stroke();
+var v=el[r[1]].value;
+if(v){var f=r[1]==='model'?'700 {s}px "Courier New", monospace':'700 {s}px Arial, sans-serif';var s=fit(v,f,x1-x0-20,r[1]==='model'?48:44);ctx.font=f.replace('{s}',s);ctx.fillText(v,x0+10,y-2)}
+});
+var c=el.cat.value;
+if(c){ctx.font='800 52px Arial, sans-serif';var tw=ctx.measureText(c).width,bw=Math.max(200,tw+70);ctx.lineWidth=7;rr(W-70-bw,568,bw,110,16);ctx.stroke();ctx.textAlign='center';ctx.fillText(c,W-70-bw/2,642);ctx.textAlign='left'}
+}
+function say(t){document.getElementById('msg').textContent=t}
+function fname(ext){var p=(el.po.value||'label').replace(/[^\w\-\u0E00-\u0E7F]+/g,'_');return 'label_'+p+'.'+ext}
+function save(filename,data){
+try{var u=URL.createObjectURL(data),a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u)},4000);say('บันทึกแล้ว: '+filename)}catch(e){say('บันทึกไม่สำเร็จ')}
+}
+document.getElementById('png').addEventListener('click',function(){
+cv.toBlob(function(b){if(b)save(fname('png'),b)},'image/png')});
+document.getElementById('pdf').addEventListener('click',async function(){
+try{
+var J=window.jspdf.jsPDF,doc=new J({orientation:'landscape',unit:'mm',format:[100,62.5]});
+doc.addImage(cv.toDataURL('image/png'),'PNG',0,0,100,62.5);
+save(fname('pdf'),doc.output('blob'));
+}catch(e){say('สร้าง PDF ไม่สำเร็จ')}
+});
+draw();
+})();
+</script>
+</body>
+</html>
